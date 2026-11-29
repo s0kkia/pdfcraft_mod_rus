@@ -364,3 +364,46 @@ fn touch_tap_on_format_text_keeps_the_paragraph_open() {
     touch_tap(&mut h, double);
     assert_eq!(line_spacing(&h), Some(2.0), "to take the spacing picked");
 }
+
+// ---------------------------------------------------------------------------------------------
+// Edit text: a press on an empty part of the page applies the paragraph, as a press on the page
+// background does. The Edit text tool claims that press to start an area selection, so it must
+// commit the paragraph before the marquee drops the single selections.
+
+/// The first paragraph of the open document, as its text stands applied.
+fn first_paragraph(h: &Harness<'_, PdfCraftApp>) -> String {
+    let s = h.state();
+    let doc = s.session.get(s.views[0].id).unwrap();
+    doc.text_blocks(0).first().expect("one paragraph").text.clone()
+}
+
+/// The middle of the page's empty bottom, clear of the text at y 300.
+fn empty_page_point(h: &Harness<'_, PdfCraftApp>) -> egui::Pos2 {
+    let r = h.state().views[0].page_screen_rect(0).expect("page on screen");
+    r.min + egui::vec2(r.width() * 0.5, r.height() * 0.9)
+}
+
+#[test]
+fn mouse_click_on_empty_page_area_applies_the_open_paragraph() {
+    // Control for the tap below.
+    let mut h = open(text_pdf());
+    edit_paragraph(&mut h);
+    h.state_mut().views[0].session.line_editor.as_mut().unwrap().text = "Signed and approved by the board.".into();
+    h.run_steps(1);
+    let empty = empty_page_point(&h);
+    mouse_click(&mut h, empty);
+    assert!(h.state().views[0].session.line_editor.is_none(), "the click ends the paragraph");
+    assert_eq!(first_paragraph(&h), "Signed and approved by the board.", "and applies its changed text");
+}
+
+#[test]
+fn touch_tap_on_empty_page_area_applies_the_open_paragraph() {
+    let mut h = open(text_pdf());
+    edit_paragraph(&mut h);
+    h.state_mut().views[0].session.line_editor.as_mut().unwrap().text = "Signed and approved by the board.".into();
+    h.run_steps(1);
+    let empty = empty_page_point(&h);
+    touch_tap(&mut h, empty);
+    assert!(h.state().views[0].session.line_editor.is_none(), "the tap ends the paragraph, as a click does");
+    assert_eq!(first_paragraph(&h), "Signed and approved by the board.", "and applies its changed text");
+}

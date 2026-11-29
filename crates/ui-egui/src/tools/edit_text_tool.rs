@@ -69,6 +69,10 @@ impl CanvasTool for EditTextTool<'_> {
         let Some((page, xf)) = self.session.page_xforms(self.geo).into_iter().find(|(_, xf)| xf.rect.contains(pointer.pos)) else {
             return ToolAction::Ignored;
         };
+        // A press on a page no part took is a press on the page background: it applies the open paragraph's
+        // changed text, as the editor itself would, before the marquee below takes the single selections away.
+        let applied = crate::edit_text_ui::commit_editor(self.session);
+        self.queue(applied);
         // A press with Shift or ⌘ on an object toggles it; where none lies it starts an area selection
         // that adds to the selection.
         if (pointer.mods.shift || pointer.mods.cmd || pointer.mods.ctrl)

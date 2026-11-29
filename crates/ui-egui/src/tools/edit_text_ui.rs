@@ -1325,12 +1325,16 @@ fn editor_session(
             session.objects.select_paragraph_next(ed.page, ed.block);
             None
         }
-        Some(_) => {
-            let ed = session.line_editor.take()?;
-            session.applied_editor = Some(ed.clone());
-            finished_edit(ed)
-        }
+        Some(_) => commit_editor(session),
     }
+}
+
+/// Commits the open paragraph editor as a press on the page background does: the edit it applies, when its text
+/// or style changed, with the editor remembered so a refused apply reopens it. The editor is closed either way.
+pub(crate) fn commit_editor(session: &mut PageSession) -> Option<Edit> {
+    let ed = session.line_editor.take()?;
+    session.applied_editor = Some(ed.clone());
+    finished_edit(ed)
 }
 
 /// The edit a closed paragraph editor applies, or `None` when nothing in it changed.
